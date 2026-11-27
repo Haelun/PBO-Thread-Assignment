@@ -1,127 +1,43 @@
-# Java Thread & Database – Student CRUD
+# Aplikasi CRUD Mahasiswa (Java Swing + JDBC + Thread)
 
-Proyek ini dibuat untuk memenuhi tugas eksplorasi **Thread dan Database di Java** dengan Swing GUI.
+**Nama:** Nyoman Adhi Dhira Purnomo
+**NIM:** F1D02410132
 
----
-
-## Struktur Proyek
-
-```
-JavaThreadDB/
-├── lib/
-│   └── mysql-connector-j-*.jar      ← letakkan connector di sini
-├── sql/
-│   └── init.sql                     ← script inisialisasi database
-└── src/
-    ├── db/
-    │   └── DBConnection.java        ← Singleton koneksi MySQL
-    ├── model/
-    │   └── Student.java             ← POJO / Model
-    ├── dao/
-    │   └── StudentDAO.java          ← DAO: CRUD dengan PreparedStatement & Transaction
-    └── ui/
-        └── MainFrame.java           ← Swing GUI + Thread pattern
-```
+Aplikasi Java Swing sederhana untuk mengelola data mahasiswa (CRUD) yang terhubung ke database MySQL menggunakan JDBC.
 
 ---
 
-## Persyaratan
+## Penjelasan Kode
 
-| Kebutuhan | Keterangan |
-|---|---|
-| Java | JDK 11 atau lebih baru |
-| MySQL | 8.x (lokal / XAMPP / Laragon) |
-| MySQL Connector/J | Download di https://dev.mysql.com/downloads/connector/j/ |
+### `StudentDAO.java`
+Menangani seluruh operasi database agar kode GUI tidak menulis query SQL secara langsung:
+- `getConnection()` — membuka koneksi ke database `java_thread_db`.
+- `insert()` — menambah data mahasiswa baru (`nim`, `name`).
+- `getAll()` — mengambil seluruh data mahasiswa baris demi baris menggunakan `ResultSet` dan menyimpannya ke `List`.
+- `update()` — mengubah nama mahasiswa berdasarkan `nim`.
+- `delete()` — menghapus data mahasiswa berdasarkan `nim`.
 
----
+Semua query menggunakan `PreparedStatement` untuk mencegah SQL Injection, serta transaksi (`setAutoCommit(false)`, `commit()`, `rollback()`) pada proses `insert`, `update`, dan `delete` agar data tetap konsisten.
 
-## Cara Setup
+### `App.java`
+Jendela utama aplikasi Swing sekaligus entry point (`main`), berisi form input (`NIM`, `Name`), tombol CRUD (`Save`, `Update`, `Delete`, `Load`), label status, dan area tampilan data.
 
-### 1. Siapkan database
-
-Jalankan `sql/init.sql` di MySQL:
-
-```sql
-SOURCE /path/ke/JavaThreadDB/sql/init.sql;
-```
-
-atau buka di MySQL Workbench / phpMyAdmin.
-
-### 2. Download & letakkan MySQL Connector
-
-Download **mysql-connector-j-9.x.x.jar** dari:  
-https://dev.mysql.com/downloads/connector/j/
-
-Salin file `.jar` ke folder `lib/`.
-
-### 3. Import ke VS Code (Referenced Libraries)
-
-1. Buka folder `JavaThreadDB` di VS Code.
-2. Klik ikon **Java Projects** di sidebar.
-3. Di bagian **Referenced Libraries** → klik `+` → pilih `lib/mysql-connector-j-*.jar`.
-
-### 4. Sesuaikan konfigurasi koneksi
-
-Edit `src/db/DBConnection.java`:
-
-```java
-private static final String DB_URL   = "jdbc:mysql://localhost:3306/java_thread_db?useSSL=false&serverTimezone=UTC";
-private static final String USER     = "root";
-private static final String PASSWORD = "";   // ← ganti password MySQL Anda
-```
-
-### 5. Jalankan aplikasi
-
-Jalankan `src/ui/MainFrame.java` → klik tombol **Run** di VS Code.
+Setiap kali tombol ditekan, program menjalankan 3 langkah:
+1. Semua tombol dinonaktifkan (`setButtonsEnabled(false)`) dan label status menampilkan `"Saving..."` (atau status proses terkait) agar tombol tidak ditekan berulang kali.
+2. Proses database dijalankan di `Thread` baru sehingga tampilan aplikasi tidak macet/freeze.
+3. Setelah selesai, tampilan data dan label status diperbarui melalui `SwingUtilities.invokeLater`, lalu tombol diaktifkan kembali.
 
 ---
 
-## Pola yang Diimplementasikan
+## Cara Menjalankan
 
-### DAO Pattern
-
-```
-DBConnection  →  StudentDAO (PreparedStatement, Transaction, ResultSet)  →  Student (Model)
-```
-
-### Thread + invokeLater + UI
-
-```
-Klik tombol Save
-    │
-    ▼
-[EDT] disable button  →  label "Saving..."
-    │
-    ▼
-[Background Thread]  →  dao.insertStudent(...)  (operasi DB)
-    │
-    ▼
-SwingUtilities.invokeLater(...)
-    │
-    ▼
-[EDT] enable button  →  label "✅ Data berhasil disimpan."  →  refresh tabel
-```
-
-### CRUD
-
-| Operasi | Method DAO | SQL |
-|---|---|---|
-| Create | `insertStudent()` | `INSERT INTO students ...` |
-| Read All | `getAllStudents()` | `SELECT ... FROM students` |
-| Read One | `getStudentById()` | `SELECT ... WHERE id=?` |
-| Update | `updateStudent()` | `UPDATE students SET ... WHERE id=?` |
-| Delete | `deleteStudent()` | `DELETE FROM students WHERE id=?` |
+1. Nyalakan **MySQL** di XAMPP (atau Laragon/MySQL Server).
+2. Import atau jalankan `sql/init.sql` melalui **phpMyAdmin**.
+3. Pastikan `mysql-connector-j-9.1.0.jar` ada di folder `lib/` dan sudah ditambahkan ke **Referenced Libraries** di VS Code.
+4. Jalankan `src/App.java`.
 
 ---
 
 ## Screenshot
+<img width="391" height="266" alt="image" src="https://github.com/user-attachments/assets/ecd7b62e-23b9-4898-8803-5619e5e40e24" />
 
-> Tambahkan screenshot aplikasi yang berjalan di sini sebelum dikumpulkan.
-
----
-
-## Informasi Mahasiswa
-
-**NIM:**  
-**Name:**  
-**GitHub Repository Link:**
